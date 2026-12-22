@@ -16,6 +16,7 @@ import type {
   LifeArea,
   LifeOsDataset,
   MonthlyReport,
+  PhotoMoment,
   SwotSnapshot,
   WeeklyCheckin,
 } from '@/types/lifeOs';
@@ -40,6 +41,7 @@ export async function loadLocalDataset(): Promise<LifeOsDataset> {
         : seed.swotSnapshots,
       goals: parsed.goals ?? seed.goals,
       monthlyReports: parsed.monthlyReports ?? seed.monthlyReports,
+      photoMoments: parsed.photoMoments ?? [],
     };
   } catch {
     return createSeedDataset();
@@ -121,8 +123,9 @@ export function subscribeToOwnerVault(
   const swotCol = userCollection(ownerUid, 'swotSnapshots');
   const goalsCol = userCollection(ownerUid, 'goals');
   const reportsCol = userCollection(ownerUid, 'monthlyReports');
+  const photosCol = userCollection(ownerUid, 'photoMoments');
 
-  if (!areasCol || !checkinsCol || !swotCol || !goalsCol || !reportsCol) {
+  if (!areasCol || !checkinsCol || !swotCol || !goalsCol || !reportsCol || !photosCol) {
     return () => undefined;
   }
 
@@ -179,6 +182,16 @@ export function subscribeToOwnerVault(
           monthlyReports[d.id] = d.data() as MonthlyReport;
         });
         onPatch({ monthlyReports });
+      },
+      (err) => onError?.(err)
+    ),
+    onSnapshot(
+      photosCol,
+      (snap) => {
+        const photoMoments = snap.docs
+          .map((d) => d.data() as PhotoMoment)
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        onPatch({ photoMoments });
       },
       (err) => onError?.(err)
     ),
@@ -246,4 +259,32 @@ export async function syncMonthlyReport(
   if (!ownerUid) return;
   const ref = userDoc(ownerUid, 'monthlyReports', report.monthKey);
   if (ref) await setDoc(ref, report, { merge: true });
+}
+
+/**
+ * Syncs Photo Moment metadata (never image bytes) to Firestore.
+ * Web data-URI previews are stripped so documents stay tiny; the photo itself lives in Google Drive.
+ */
+export async function syncPhotoMoment(
+  ownerUid: string | null,
+  moment: PhotoMoment
+): Promise<void> {
+  if (!ownerUid) return;
+  const ref = userDoc(ownerUid, 'photoMoments', moment.id);
+  if (!ref) return;
+  const { localUri, ...rest } = moment;
+  const portable: PhotoMoment = {
+    ...rest,
+    ...(localUri && !localUri.startsWith('data:') ? { localUri } : {}),
+  };
+  await setDoc(ref, portable);
+}
+
+export async function removePhotoMomentRemote(
+  ownerUid: string | null,
+  momentId: string
+): Promise<void> {
+  if (!ownerUid) return;
+  const ref = userDoc(ownerUid, 'photoMoments', momentId);
+  if (ref) await deleteDoc(ref);
 }

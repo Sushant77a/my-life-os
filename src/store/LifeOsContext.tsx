@@ -34,6 +34,7 @@ import {
 import {
   loadLocalDataset,
   removeGoalRemote,
+  removePhotoMomentRemote,
   resetLocalDataset,
   saveLocalDataset,
   seedFirestoreIfEmpty,
@@ -42,6 +43,7 @@ import {
   syncGoal,
   syncLifeAreas,
   syncMonthlyReport,
+  syncPhotoMoment,
   syncSwotSnapshot,
 } from '@/lib/repository';
 import {
@@ -61,6 +63,7 @@ import type {
   MonthlyReflection,
   MonthlyReport,
   NotificationPrefs,
+  PhotoMoment,
   SwotPairType,
   SwotQuadrantKey,
   SwotSnapshot,
@@ -142,6 +145,14 @@ interface LifeOsContextValue {
   ) => Promise<void>;
   exportBackup: () => Promise<{ ok: boolean; message: string }>;
   resetDemoVault: () => Promise<void>;
+
+  // Photo Moments metadata (image bytes live on-device + Google Drive)
+  upsertPhotoMoment: (moment: PhotoMoment) => Promise<void>;
+  patchPhotoMoment: (
+    id: string,
+    patch: Partial<PhotoMoment>
+  ) => Promise<PhotoMoment | null>;
+  removePhotoMoment: (id: string) => Promise<void>;
 }
 
 const LifeOsContext = createContext<LifeOsContextValue | null>(null);
@@ -257,6 +268,22 @@ export function LifeOsProvider({ children }: { children: React.ReactNode }) {
               swotSnapshots: patch.swotSnapshots ?? prev.swotSnapshots,
               goals: patch.goals ?? prev.goals,
               monthlyReports: patch.monthlyReports ?? prev.monthlyReports,
+              photoMoments: patch.photoMoments
+                ? [
+                    ...patch.photoMoments.map((remote) => {
+                      const local = prev.photoMoments.find((p) => p.id === remote.id);
+                      return local?.localUri
+                        ? { ...remote, localUri: local.localUri }
+                        : remote;
+                    }),
+                    // Keep photos captured offline that haven't reached Firestore yet
+                    ...prev.photoMoments.filter(
+                      (p) =>
+                        p.syncStatus !== 'synced' &&
+                        !patch.photoMoments?.some((r) => r.id === p.id)
+                    ),
+                  ].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+                : prev.photoMoments,
             };
             void saveLocalDataset(next);
             return next;
@@ -744,16 +771,77 @@ export function LifeOsProvider({ children }: { children: React.ReactNode }) {
     for (const key of availableMonthKeys) {
       computedReports[key] = getReportForMonth(key);
     }
+    // Photo metadata (captions, dates, Drive file ids) is exported; image bytes stay in Drive.
+    const photoMoments = dataset.photoMoments.map((p) =>
+      p.localUri?.startsWith('data:') ? { ...p, localUri: undefined } : p
+    );
     return exportLifeOsBackup(
-      { ...dataset, monthlyReports: computedReports },
+      { ...dataset, monthlyReports: computedReports, photoMoments },
       activeOwnerUid ?? 'local-demo-vault'
     );
   }, [activeOwnerUid, availableMonthKeys, dataset, getReportForMonth]);
 
   const resetDemoVault = useCallback(async () => {
     const fresh = await resetLocalDataset();
-    setDataset(fresh);
-  }, []);
+    // Demo reset restores sample scores/goals but never deletes personal photos
+    setDataset((prev) => {
+      const next = { ...fresh, photoMoments: prev.photoMoments };
+      persistLocal(next);
+      return next;
+    });
+  }, [persistLocal]);
+
+  const upsertPhotoMoment = useCallback(
+    async (moment: PhotoMoment) => {
+      setDataset((prev) => {
+        const exists = prev.photoMoments.some((p) => p.id === moment.id);
+        const photoMoments = exists
+          ? prev.photoMoments.map((p) => (p.id === moment.id ? moment : p))
+          : [moment, ...prev.photoMoments];
+        const next: LifeOsDataset = { ...prev, photoMoments };
+        persistLocal(next);
+        return next;
+      });
+      await syncPhotoMoment(activeOwnerUid, moment).catch(() => undefined);
+    },
+    [activeOwnerUid, persistLocal]
+  );
+
+  const patchPhotoMoment = useCallback(
+    async (id: string, patch: Partial<PhotoMoment>): Promise<PhotoMoment | null> => {
+      let updated: PhotoMoment | null = null;
+      setDataset((prev) => {
+        const photoMoments = prev.photoMoments.map((p) => {
+          if (p.id !== id) return p;
+          updated = { ...p, ...patch };
+          return updated;
+        });
+        const next: LifeOsDataset = { ...prev, photoMoments };
+        persistLocal(next);
+        return next;
+      });
+      if (updated) {
+        await syncPhotoMoment(activeOwnerUid, updated).catch(() => undefined);
+      }
+      return updated;
+    },
+    [activeOwnerUid, persistLocal]
+  );
+
+  const removePhotoMoment = useCallback(
+    async (id: string) => {
+      setDataset((prev) => {
+        const next: LifeOsDataset = {
+          ...prev,
+          photoMoments: prev.photoMoments.filter((p) => p.id !== id),
+        };
+        persistLocal(next);
+        return next;
+      });
+      await removePhotoMomentRemote(activeOwnerUid, id).catch(() => undefined);
+    },
+    [activeOwnerUid, persistLocal]
+  );
 
   const value = useMemo<LifeOsContextValue>(
     () => ({
@@ -794,6 +882,9 @@ export function LifeOsProvider({ children }: { children: React.ReactNode }) {
       updateMonthlyReflection,
       exportBackup,
       resetDemoVault,
+      upsertPhotoMoment,
+      patchPhotoMoment,
+      removePhotoMoment,
     }),
     [
       activeOwnerUid,
@@ -816,7 +907,10 @@ export function LifeOsProvider({ children }: { children: React.ReactNode }) {
       isSigningIn,
       isVaultLocked,
       lockVault,
+      patchPhotoMoment,
       promoteSwotActionToGoal,
+      removePhotoMoment,
+      upsertPhotoMoment,
       requiresSignIn,
       resetDemoVault,
       setBiometricEnabled,

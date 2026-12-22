@@ -6,6 +6,7 @@ export const CURRENT_MONTH_KEY = '2026-12';
 
 export function createSeedDataset(): LifeOsDataset {
   return {
+    photoMoments: [],
     lifeAreas: [
       {
         id: 'health',

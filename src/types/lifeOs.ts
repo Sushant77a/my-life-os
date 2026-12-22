@@ -108,12 +108,33 @@ export interface VaultSettings {
 
 export type SyncMode = 'demo' | 'firebase';
 
+export type PhotoSyncStatus = 'local' | 'uploading' | 'synced' | 'error';
+
+export interface PhotoMoment {
+  id: string;
+  monthKey: string; // YYYY-MM the moment belongs to
+  date: string; // YYYY-MM-DD
+  caption: string;
+  areaId?: string;
+  /** Device-local file URI (native) or data URI (web). Not portable across devices. */
+  localUri?: string;
+  width: number;
+  height: number;
+  /** Google Drive file id once uploaded to "My Life OS/Photos/<monthKey>" */
+  driveFileId?: string;
+  driveWebViewLink?: string;
+  syncStatus: PhotoSyncStatus;
+  syncError?: string;
+  createdAt: string; // ISO timestamp
+}
+
 export interface LifeOsDataset {
   lifeAreas: LifeArea[];
   weeklyCheckins: WeeklyCheckin[];
   swotSnapshots: SwotSnapshot[];
   goals: Goal[];
   monthlyReports: Record<string, MonthlyReport>;
+  photoMoments: PhotoMoment[];
 }
 
 export interface LifeOsExportPayload {
