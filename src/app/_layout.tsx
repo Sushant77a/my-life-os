@@ -58,7 +58,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <LifeOsProvider>
-        <StatusBar style="light" backgroundColor={COLORS.bg} />
+        <StatusBar style="light" />
         <RootNavigator />
       </LifeOsProvider>
     </SafeAreaProvider>
