@@ -20,6 +20,7 @@ import { LifeBalanceRadar } from '@/components/LifeBalanceRadar';
 import { PhotoMomentsSection } from '@/components/PhotoMomentsSection';
 import { ProgressBar } from '@/components/ProgressBar';
 import { ScreenHeader } from '@/components/ScreenHeader';
+import { ScreenTimeCard } from '@/components/ScreenTimeCard';
 import {
   computeOverallOutOfTen,
   formatSignedDecimal,
@@ -152,6 +153,9 @@ export default function OverviewScreen() {
 
           <LifeBalanceRadar areas={sortedAreas} size={radarSize} />
         </View>
+
+        {/* Samsung / Android Screen Time */}
+        <ScreenTimeCard />
 
         {/* Life Areas 2-Column Grid */}
         <View className="gap-3">
