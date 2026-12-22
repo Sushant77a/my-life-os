@@ -41,7 +41,7 @@ export async function exportLifeOsBackup(
   try {
     const file = new File(Paths.cache, filename);
     file.create({ overwrite: true });
-    file.write(json);
+    await file.write(json);
 
     const canShare = await Sharing.isAvailableAsync();
     if (!canShare) {
