@@ -1,4 +1,3 @@
-import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import type { NotificationPrefs } from '@/types/lifeOs';
@@ -12,17 +11,15 @@ const DEFAULT_PREFS: NotificationPrefs = {
   monthEndReportReminder: false,
 };
 
-if (Platform.OS !== 'web') {
-  Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowAlert: true,
-      shouldPlaySound: false,
-      shouldSetBadge: false,
-      shouldShowBanner: true,
-      shouldShowList: true,
-    }),
-  });
-}
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+    shouldShowBanner: true,
+    shouldShowList: true,
+  }),
+});
 
 export async function loadNotificationPrefs(): Promise<NotificationPrefs> {
   try {
@@ -35,7 +32,6 @@ export async function loadNotificationPrefs(): Promise<NotificationPrefs> {
 }
 
 async function ensurePermission(): Promise<boolean> {
-  if (Platform.OS === 'web') return false;
   const current = await Notifications.getPermissionsAsync();
   if (current.status === 'granted') return true;
   const requested = await Notifications.requestPermissionsAsync();
@@ -46,16 +42,6 @@ export async function applyNotificationPrefs(
   prefs: NotificationPrefs
 ): Promise<{ prefs: NotificationPrefs; notice?: string }> {
   await AsyncStorage.setItem(NOTIF_PREFS_KEY, JSON.stringify(prefs));
-
-  if (Platform.OS === 'web') {
-    return {
-      prefs,
-      notice:
-        prefs.weeklyCheckinReminder || prefs.monthEndReportReminder
-          ? 'Saved preference. Local push reminders activate on iOS & Android builds.'
-          : undefined,
-    };
-  }
 
   const needsPermission =
     prefs.weeklyCheckinReminder || prefs.monthEndReportReminder;

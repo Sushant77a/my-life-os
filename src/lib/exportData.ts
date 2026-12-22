@@ -1,4 +1,3 @@
-import { Platform } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import type { LifeOsDataset, LifeOsExportPayload } from '@/types/lifeOs';
@@ -15,28 +14,11 @@ export async function exportLifeOsBackup(
     schemaVersion: 1,
     app: 'My Life OS',
     exportedAt: timestamp,
-    ownerUid: ownerUid || 'local-demo-vault',
+    ownerUid: ownerUid || 'local-device-vault',
     data: dataset,
   };
 
   const json = JSON.stringify(payload, null, 2);
-
-  if (Platform.OS === 'web') {
-    try {
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = filename;
-      document.body.appendChild(anchor);
-      anchor.click();
-      document.body.removeChild(anchor);
-      URL.revokeObjectURL(url);
-      return { ok: true, message: `Downloaded ${filename}` };
-    } catch {
-      return { ok: false, message: 'Could not download JSON backup on web.' };
-    }
-  }
 
   try {
     const file = new File(Paths.cache, filename);

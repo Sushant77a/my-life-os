@@ -13,9 +13,6 @@ export interface BiometricCapability {
 }
 
 export async function getBiometricCapability(): Promise<BiometricCapability> {
-  if (Platform.OS === 'web') {
-    return { available: false, label: 'Biometrics' };
-  }
   try {
     const hasHardware = await LocalAuthentication.hasHardwareAsync();
     const isEnrolled = await LocalAuthentication.isEnrolledAsync();
@@ -47,9 +44,6 @@ export async function getBiometricCapability(): Promise<BiometricCapability> {
 export async function authenticateWithBiometrics(
   promptMessage = 'Unlock My Life OS'
 ): Promise<{ success: boolean; error?: string }> {
-  if (Platform.OS === 'web') {
-    return { success: false, error: 'Biometrics unavailable on web' };
-  }
   try {
     const result = await LocalAuthentication.authenticateAsync({
       promptMessage,
@@ -70,9 +64,6 @@ export async function authenticateWithBiometrics(
 
 export async function getStoredPin(): Promise<string | null> {
   try {
-    if (Platform.OS === 'web') {
-      return await AsyncStorage.getItem(PIN_KEY);
-    }
     return await SecureStore.getItemAsync(PIN_KEY);
   } catch {
     return null;
@@ -82,10 +73,6 @@ export async function getStoredPin(): Promise<string | null> {
 export async function savePin(pin: string): Promise<void> {
   if (!/^\d{4}$/.test(pin)) {
     throw new Error('PIN must be exactly 4 digits.');
-  }
-  if (Platform.OS === 'web') {
-    await AsyncStorage.setItem(PIN_KEY, pin);
-    return;
   }
   await SecureStore.setItemAsync(PIN_KEY, pin, {
     keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,

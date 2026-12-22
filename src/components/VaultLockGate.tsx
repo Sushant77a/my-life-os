@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { Delete, Fingerprint, Lock, ShieldCheck } from 'lucide-react-native';
@@ -66,9 +66,7 @@ export function VaultLockGate() {
 
   const handleDigit = async (digit: string) => {
     if (pin.length >= 4) return;
-    if (Platform.OS !== 'web') {
-      void Haptics.selectionAsync().catch(() => undefined);
-    }
+    void Haptics.selectionAsync().catch(() => undefined);
     setError(null);
     const nextPin = pin + digit;
     setPin(nextPin);
@@ -76,19 +74,15 @@ export function VaultLockGate() {
     if (nextPin.length === 4) {
       const ok = await verifyPin(nextPin);
       if (ok) {
-        if (Platform.OS !== 'web') {
-          void Haptics.notificationAsync(
-            Haptics.NotificationFeedbackType.Success
-          ).catch(() => undefined);
-        }
+        void Haptics.notificationAsync(
+          Haptics.NotificationFeedbackType.Success
+        ).catch(() => undefined);
         setPin('');
         unlockVault();
       } else {
-        if (Platform.OS !== 'web') {
-          void Haptics.notificationAsync(
-            Haptics.NotificationFeedbackType.Error
-          ).catch(() => undefined);
-        }
+        void Haptics.notificationAsync(
+          Haptics.NotificationFeedbackType.Error
+        ).catch(() => undefined);
         setError('Incorrect PIN. Please try again.');
         setTimeout(() => setPin(''), 220);
       }

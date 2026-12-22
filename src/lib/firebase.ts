@@ -1,11 +1,9 @@
-import { Platform } from 'react-native';
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
 import {
   getFirestore,
   initializeFirestore,
   memoryLocalCache,
-  persistentLocalCache,
   type Firestore,
 } from 'firebase/firestore';
 
@@ -85,10 +83,7 @@ export function getFirebaseInstances(): {
   try {
     db = initializeFirestore(app, {
       ignoreUndefinedProperties: true,
-      localCache:
-        Platform.OS === 'web'
-          ? persistentLocalCache()
-          : memoryLocalCache(),
+      localCache: memoryLocalCache(),
     });
   } catch {
     db = getFirestore(app);
