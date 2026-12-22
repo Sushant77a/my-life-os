@@ -1,57 +1,35 @@
-# My Life OS
+# My Life OS (Mobile)
 
-A private, single-user mobile operating system for tracking personal progress across 6 life areas, running quarterly SWOT self-audits, managing focused quarterly goals, and generating an automatic Monthly Report Card.
+A private, single-user **Android & iOS** mobile app built with **Expo (React Native)**, **Expo Router**, **TypeScript**, **NativeWind**, and **`react-native-svg`**.
 
-## Highlights
+Runs **100% locally on your phone** out of the box (AsyncStorage + private document storage + `expo-secure-store`) with **one-tap Export Data (JSON)** backup. Optional Firebase Spark sync and Google Drive photo backup can be turned on anytime via `.env`.
 
-- **Overview Dashboard:** Overall `/10` Life Balance score, month-over-month delta, interactive 6-axis SVG radar chart (current warm amber polygon vs. previous month dashed outline), 2-column life areas grid, top 3 quarterly focus goals, and latest weekly check-in notes.
-- **60-Second Weekly Check-in:** Six smooth sliders + one win and one friction/blocker. Saving immediately updates the Overview radar, Life Area deltas, and current Monthly Report Card.
-- **Versioned Personal SWOT:** Switch and compare quarterly snapshots (`Q4 2026` vs. `Q3 2026`), edit the color-coded 2×2 SWOT grid inline, and turn paired insights (`S+O`, `W+O`, `S+T`, `W+T`) into quarterly goals in one tap.
-- **Monthly Report Card:** Browse historical months, inspect encouraging letter grade, momentum summary, check-in streak (`4 / 4 weeks`), Biggest Jump & Needs Attention cards, SWOT movement, area-by-area comparison bars, and editable monthly reflections.
-- **Single-User Privacy Lock:** Biometric unlock (Face ID / Touch ID / Fingerprint) with a `expo-secure-store`-backed 4-digit PIN fallback, plus single-owner UID enforcement in both the client and `firestore.rules`.
-- **Photo Moments (Local-First + Google Drive):** Save monthly or spontaneous photos compressed on-device (`~1440px` JPEG) for instant offline viewing, and optionally back them up into `My Drive / My Life OS / Photos/<YYYY-MM>` using the narrow `drive.file` OAuth scope.
-- **Full Data Ownership:** One-tap **Export Data (JSON)** backup via `expo-file-system` + `expo-sharing` (and browser download on web).
+## Core Features
 
-## Quick Start (Offline Demo Mode)
+- **Overview Dashboard:** `/10` Life Balance score, MoM delta, interactive 6-axis SVG radar chart, **Samsung / Android Screen Time** card (`UsageStatsManager`), 2-column life areas grid, top 3 quarterly focus goals, and latest weekly check-in notes.
+- **Home Screen Widget (Android / Samsung One UI):** Minimal dark obsidian 3×2 widget displaying your Life Balance score, delta, and today's screen time — tap anywhere to open the app.
+- **60-Second Weekly Check-in:** Six sliders + one win and one friction/blocker that immediately update Overview, the home screen widget, and the current Monthly Report Card.
+- **Versioned Personal SWOT:** Switch and compare quarterly snapshots (`Q4 2026` vs. `Q3 2026`), edit the color-coded 2×2 grid inline, and turn insights into goals in one tap.
+- **Monthly Report Card:** Browse months, view letter grade, momentum summary, check-in streak, Biggest Jump & Needs Attention cards, area comparison bars, and editable monthly reflections.
+- **Photo Moments:** Save compressed photos (`~1440px` JPEG) privately on-device under `<documents>/photo-moments/<YYYY-MM>/`, with optional Google Drive backup (`drive.file` scope).
+- **Privacy & Data Ownership:** Biometric unlock (Fingerprint / Face ID) + `expo-secure-store` 4-digit PIN fallback (default PIN: `1234`), optional Sunday & month-end notifications, and one-tap **Export Data (JSON)** via the mobile share sheet.
 
-The app boots immediately with realistic seed data so you can explore every screen before adding Firebase keys.
+## Install on Your Samsung / Android Phone
+
+Every push to `main` builds a downloadable **`my-life-os.apk`** automatically via GitHub Actions:
+
+1. Open the **Actions** tab → latest **Build Android APK** run.
+2. Under **Artifacts**, download **`my-life-os-android-apk`**, unzip, and tap `my-life-os.apk` to install.
+3. On first open, unlock with default PIN **`1234`** (change it anytime in **Settings**).
+4. Tap **Enable Usage Access** on the Screen Time card to grant Android Usage data access.
+5. Long-press your home screen → **Widgets** → add **My Life OS**.
+
+## Local Development
 
 ```bash
 npm install
-npx expo start
-```
-
-- **Default Vault PIN (before setting your own in Settings):** `1234`
-- Tap the **Private** badge in the top header anytime to immediately lock the vault.
-
-## Connecting Firebase Spark (Free Tier)
-
-1. Create a Firebase project (free Spark plan) and enable **Authentication (Email/Password)** and **Cloud Firestore**.
-2. Create your single personal user account in Firebase Authentication and copy its **User UID**.
-3. Copy `.env.example` to `.env` and fill in your Firebase Web SDK keys + `EXPO_PUBLIC_OWNER_UID`:
-   ```bash
-   cp .env.example .env
-   ```
-4. Replace `<OWNER_UID>` in `firestore.rules` with your exact Firebase Auth UID and deploy the rules:
-   ```bash
-   firebase deploy --only firestore:rules
-   ```
-5. Restart Expo (`npx expo start -c`). Only your configured UID will be permitted to sign in or read/write `/users/<OWNER_UID>/**`.
-
-## Connecting Google Drive for Photo Moments
-
-1. In Google Cloud Console, enable the **Google Drive API**.
-2. Configure the **OAuth consent screen** (External → Testing, add your own email as a Test user) and add the `https://www.googleapis.com/auth/drive.file` scope (lets the app access only the files it creates).
-3. Create OAuth 2.0 Client IDs for your target platforms (`com.mylifeos.app` for iOS/Android) and paste them into `.env`:
-   - `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`
-   - `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`
-   - `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
-4. Rebuild your dev build (`npx expo run:ios` / `npx expo run:android` or EAS Build) so `app.config.ts` registers the reversed iOS client ID redirect scheme.
-5. Open **Settings → Google Drive Photo Backup** (or the **Photo Moments** gallery) and tap **Connect**.
-
-## Verification Commands
-
-```bash
 npx tsc --noEmit
-npx expo export --platform web
+npx expo run:android   # or: npx expo run:ios
 ```
+
+*(Optional)* Copy `.env.example` to `.env` if you want to enable Firebase cloud sync or Google Drive photo backup.
