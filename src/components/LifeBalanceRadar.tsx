@@ -20,10 +20,16 @@ interface LifeBalanceRadarProps {
 }
 
 const GRID_LEVELS = [25, 50, 75, 100];
+const VB_WIDTH = 344;
+const VB_HEIGHT = 276;
+const CX = VB_WIDTH / 2;
+const CY = VB_HEIGHT / 2;
+const MAX_RADIUS = 84;
+const LABEL_RADIUS = MAX_RADIUS + 15;
 
 export function LifeBalanceRadar({
   areas,
-  size = 286,
+  size = 310,
 }: LifeBalanceRadarProps) {
   const ordered = useMemo(
     () => [...areas].sort((a, b) => a.order - b.order).slice(0, 6),
@@ -32,24 +38,23 @@ export function LifeBalanceRadar({
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const count = Math.max(ordered.length, 3);
-  const center = size / 2;
-  const maxRadius = size * 0.34;
-  const labelRadius = maxRadius + 26;
+  const renderedWidth = Math.max(260, Math.min(size, 344));
+  const renderedHeight = Math.round((renderedWidth * VB_HEIGHT) / VB_WIDTH);
 
   const pointFor = (index: number, percent: number) => {
     const angle = -Math.PI / 2 + (index * 2 * Math.PI) / count;
-    const r = (Math.max(0, Math.min(100, percent)) / 100) * maxRadius;
+    const r = (Math.max(0, Math.min(100, percent)) / 100) * MAX_RADIUS;
     return {
-      x: center + r * Math.cos(angle),
-      y: center + r * Math.sin(angle),
+      x: CX + r * Math.cos(angle),
+      y: CY + r * Math.sin(angle),
     };
   };
 
   const labelPointFor = (index: number) => {
     const angle = -Math.PI / 2 + (index * 2 * Math.PI) / count;
     return {
-      x: center + labelRadius * Math.cos(angle),
-      y: center + labelRadius * Math.sin(angle),
+      x: CX + LABEL_RADIUS * Math.cos(angle),
+      y: CY + LABEL_RADIUS * Math.sin(angle),
       cos: Math.cos(angle),
       sin: Math.sin(angle),
     };
@@ -71,8 +76,12 @@ export function LifeBalanceRadar({
   const selectedArea = ordered.find((a) => a.id === selectedId) ?? null;
 
   return (
-    <View className="items-center">
-      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+    <View className="items-center w-full">
+      <Svg
+        width={renderedWidth}
+        height={renderedHeight}
+        viewBox={`0 0 ${VB_WIDTH} ${VB_HEIGHT}`}
+      >
         <Defs>
           <RadialGradient id="amberRadarFill" cx="50%" cy="50%" r="55%">
             <Stop offset="0%" stopColor={COLORS.accent} stopOpacity="0.34" />
@@ -105,8 +114,8 @@ export function LifeBalanceRadar({
           return (
             <Line
               key={`spoke-${area.id}`}
-              x1={center}
-              y1={center}
+              x1={CX}
+              y1={CY}
               x2={outer.x}
               y2={outer.y}
               stroke={
@@ -148,7 +157,7 @@ export function LifeBalanceRadar({
                 ? 'start'
                 : 'end';
 
-          const dy = lbl.sin < -0.5 ? -2 : lbl.sin > 0.5 ? 10 : 4;
+          const dy = lbl.sin < -0.5 ? -4 : lbl.sin > 0.5 ? 11 : 4;
 
           return (
             <G

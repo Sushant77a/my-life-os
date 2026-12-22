@@ -75,7 +75,7 @@ export default function OverviewScreen() {
     return map;
   }, [sortedAreas]);
 
-  const radarSize = Math.max(240, Math.min(width - 72, 304));
+  const radarSize = Math.max(260, Math.min(width - 68, 344));
 
   return (
     <SafeAreaView className="flex-1 bg-obsidian" edges={['top']}>
