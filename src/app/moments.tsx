@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Image,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -405,18 +404,16 @@ export default function MomentsModal() {
               )}
             </Pressable>
 
-            {Platform.OS !== 'web' && (
-              <Pressable
-                onPress={() => void handleAdd('camera')}
-                disabled={adding}
-                className="flex-1 py-3 rounded-xl bg-obsidian border border-hairline flex-row items-center justify-center gap-2 active:opacity-75"
-              >
-                <Camera size={15} color={COLORS.textPrimary} />
-                <Text className="text-ink text-xs font-semibold">
-                  Take Photo
-                </Text>
-              </Pressable>
-            )}
+            <Pressable
+              onPress={() => void handleAdd('camera')}
+              disabled={adding}
+              className="flex-1 py-3 rounded-xl bg-obsidian border border-hairline flex-row items-center justify-center gap-2 active:opacity-75"
+            >
+              <Camera size={15} color={COLORS.textPrimary} />
+              <Text className="text-ink text-xs font-semibold">
+                Take Photo
+              </Text>
+            </Pressable>
           </View>
 
           {notice && (

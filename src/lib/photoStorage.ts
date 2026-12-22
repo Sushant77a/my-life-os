@@ -1,4 +1,3 @@
-import { Platform } from 'react-native';
 import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
@@ -11,7 +10,7 @@ const PHOTOS_DIR_NAME = 'photo-moments';
 export type PhotoSource = 'library' | 'camera';
 
 export interface PickedPhoto {
-  uri: string; // temporary uri (or data URI on web)
+  uri: string;
   width: number;
   height: number;
 }
@@ -29,7 +28,7 @@ export async function pickPhoto(source: PhotoSource): Promise<PickedPhoto | null
     if (!perm.granted) {
       throw new Error('Camera permission is required to capture a Photo Moment.');
     }
-  } else if (Platform.OS !== 'web') {
+  } else {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
       throw new Error('Photo library permission is required to add a Photo Moment.');
@@ -64,7 +63,6 @@ function photosDirectory(monthKey: string): Directory {
 /**
  * Compresses a picked photo and stores it in the app's private sandbox:
  *   <documents>/photo-moments/<YYYY-MM>/<id>.jpg
- * On web there is no private filesystem, so a compressed JPEG data URI is returned.
  */
 export async function compressAndStorePhoto(
   picked: PickedPhoto,
@@ -81,21 +79,10 @@ export async function compressAndStorePhoto(
     }
   }
   const imageRef = await context.renderAsync();
-  const isWeb = Platform.OS === 'web';
   const saved = await imageRef.saveAsync({
     compress: JPEG_QUALITY,
     format: SaveFormat.JPEG,
-    base64: isWeb,
   });
-
-  if (isWeb) {
-    if (!saved.base64) throw new Error('Could not encode photo on web.');
-    return {
-      localUri: `data:image/jpeg;base64,${saved.base64}`,
-      width: saved.width,
-      height: saved.height,
-    };
-  }
 
   const destination = new File(photosDirectory(monthKey), `${photoId}.jpg`);
   if (destination.exists) destination.delete();
@@ -110,17 +97,11 @@ export async function compressAndStorePhoto(
 
 /** Returns the JPEG bytes as base64 for uploading to Google Drive. */
 export async function readPhotoBase64(localUri: string): Promise<string> {
-  if (localUri.startsWith('data:')) {
-    const commaIdx = localUri.indexOf(',');
-    return localUri.slice(commaIdx + 1);
-  }
   return new File(localUri).base64();
 }
 
 export function localPhotoExists(localUri?: string): boolean {
   if (!localUri) return false;
-  if (localUri.startsWith('data:')) return true;
-  if (Platform.OS === 'web') return false;
   try {
     return new File(localUri).exists;
   } catch {
@@ -129,7 +110,7 @@ export function localPhotoExists(localUri?: string): boolean {
 }
 
 export function deleteLocalPhoto(localUri?: string): void {
-  if (!localUri || localUri.startsWith('data:') || Platform.OS === 'web') return;
+  if (!localUri) return;
   try {
     const file = new File(localUri);
     if (file.exists) file.delete();
@@ -147,14 +128,6 @@ export async function writeRestoredPhoto(
   monthKey: string,
   bytes: ArrayBuffer
 ): Promise<string> {
-  if (Platform.OS === 'web') {
-    let binary = '';
-    const view = new Uint8Array(bytes);
-    for (let i = 0; i < view.length; i += 1) {
-      binary += String.fromCharCode(view[i]);
-    }
-    return `data:image/jpeg;base64,${btoa(binary)}`;
-  }
   const destination = new File(photosDirectory(monthKey), `${photoId}.jpg`);
   if (!destination.exists) destination.create({ intermediates: true });
   await destination.write(new Uint8Array(bytes));

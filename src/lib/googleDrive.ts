@@ -41,12 +41,10 @@ export interface DriveToken {
 }
 
 export function getGoogleClientId(): string {
-  const ios = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
-  const android = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ?? '';
-  const web = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? '';
-  if (Platform.OS === 'ios') return ios;
-  if (Platform.OS === 'android') return android;
-  return web;
+  if (Platform.OS === 'ios') {
+    return process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? '';
+  }
+  return process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ?? '';
 }
 
 export function isGoogleDriveConfigured(): boolean {
@@ -54,25 +52,19 @@ export function isGoogleDriveConfigured(): boolean {
 }
 
 /** Native redirect URIs Google accepts for iOS / Android OAuth clients. */
-export function getNativeRedirectUri(): string | undefined {
+export function getNativeRedirectUri(): string {
   if (Platform.OS === 'ios') {
     const reversed = getGoogleClientId().split('.').reverse().join('.');
     return `${reversed}:/oauthredirect`;
   }
-  if (Platform.OS === 'android') {
-    return 'com.mylifeos.app:/oauthredirect';
-  }
-  return undefined;
+  return 'com.mylifeos.app:/oauthredirect';
 }
 
-// ---------- Token persistence ----------
+// ---------- Token persistence (SecureStore only) ----------
 
 export async function loadDriveToken(): Promise<DriveToken | null> {
   try {
-    const raw =
-      Platform.OS === 'web'
-        ? await AsyncStorage.getItem(TOKEN_KEY)
-        : await SecureStore.getItemAsync(TOKEN_KEY);
+    const raw = await SecureStore.getItemAsync(TOKEN_KEY);
     return raw ? (JSON.parse(raw) as DriveToken) : null;
   } catch {
     return null;
@@ -80,14 +72,9 @@ export async function loadDriveToken(): Promise<DriveToken | null> {
 }
 
 export async function saveDriveToken(token: DriveToken): Promise<void> {
-  const raw = JSON.stringify(token);
-  if (Platform.OS === 'web') {
-    await AsyncStorage.setItem(TOKEN_KEY, raw);
-  } else {
-    await SecureStore.setItemAsync(TOKEN_KEY, raw, {
-      keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-    });
-  }
+  await SecureStore.setItemAsync(TOKEN_KEY, JSON.stringify(token), {
+    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  });
 }
 
 export async function clearDriveToken(): Promise<void> {
@@ -101,11 +88,7 @@ export async function clearDriveToken(): Promise<void> {
       { method: 'POST' }
     ).catch(() => undefined);
   }
-  if (Platform.OS === 'web') {
-    await AsyncStorage.removeItem(TOKEN_KEY);
-  } else {
-    await SecureStore.deleteItemAsync(TOKEN_KEY);
-  }
+  await SecureStore.deleteItemAsync(TOKEN_KEY);
   await AsyncStorage.removeItem(FOLDER_CACHE_KEY);
 }
 

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import {
   ResponseType,
@@ -21,13 +20,11 @@ import {
 WebBrowser.maybeCompleteAuthSession();
 
 /**
- * Google OAuth for Drive using PKCE.
- * - iOS / Android: authorization code + PKCE → access + refresh token (no client secret).
- * - Web: implicit access token (1 hour; reconnect when it expires).
+ * Native Google OAuth for Drive using authorization code + PKCE
+ * (access + refresh tokens stored securely via expo-secure-store).
  */
 export function useGoogleDriveConnect(onConnected: (token: DriveToken) => void) {
   const configured = isGoogleDriveConfigured();
-  const isWeb = Platform.OS === 'web';
   const redirectUri = makeRedirectUri({ native: getNativeRedirectUri() });
 
   const [request, response, promptAsync] = useAuthRequest(
@@ -35,9 +32,9 @@ export function useGoogleDriveConnect(onConnected: (token: DriveToken) => void) 
       clientId: getGoogleClientId() || 'not-configured',
       scopes: GOOGLE_DRIVE_SCOPES,
       redirectUri,
-      responseType: isWeb ? ResponseType.Token : ResponseType.Code,
-      usePKCE: !isWeb,
-      extraParams: isWeb ? {} : { access_type: 'offline', prompt: 'consent' },
+      responseType: ResponseType.Code,
+      usePKCE: true,
+      extraParams: { access_type: 'offline', prompt: 'consent' },
     },
     GOOGLE_DISCOVERY
   );
@@ -60,27 +57,20 @@ export function useGoogleDriveConnect(onConnected: (token: DriveToken) => void) 
     let cancelled = false;
     (async () => {
       try {
-        let token: DriveToken;
-        if (isWeb) {
-          const accessToken = response.params.access_token;
-          const expiresIn = Number(response.params.expires_in ?? 3600);
-          token = { accessToken, expiresAt: Date.now() + expiresIn * 1000 };
-        } else {
-          const exchanged = await exchangeCodeAsync(
-            {
-              clientId: getGoogleClientId(),
-              code: response.params.code,
-              redirectUri,
-              extraParams: { code_verifier: request?.codeVerifier ?? '' },
-            },
-            GOOGLE_DISCOVERY
-          );
-          token = {
-            accessToken: exchanged.accessToken,
-            refreshToken: exchanged.refreshToken,
-            expiresAt: Date.now() + (exchanged.expiresIn ?? 3600) * 1000,
-          };
-        }
+        const exchanged = await exchangeCodeAsync(
+          {
+            clientId: getGoogleClientId(),
+            code: response.params.code,
+            redirectUri,
+            extraParams: { code_verifier: request?.codeVerifier ?? '' },
+          },
+          GOOGLE_DISCOVERY
+        );
+        const token: DriveToken = {
+          accessToken: exchanged.accessToken,
+          refreshToken: exchanged.refreshToken,
+          expiresAt: Date.now() + (exchanged.expiresIn ?? 3600) * 1000,
+        };
         token.email = await fetchGoogleEmail(token.accessToken);
         await saveDriveToken(token);
         if (!cancelled) {
