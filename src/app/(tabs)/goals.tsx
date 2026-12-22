@@ -85,6 +85,7 @@ export default function GoalsScreen() {
       <ScreenHeader
         title="Quarterly Goals"
         subtitle="Keep focus tight (3–5 active)"
+        showQuarterPill={false}
       />
 
       <ScrollView

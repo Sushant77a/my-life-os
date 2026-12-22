@@ -45,12 +45,20 @@ export default function WeeklyCheckinModal() {
     [scores, sortedAreas]
   );
 
+  const dismissModal = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(tabs)');
+    }
+  };
+
   const handleSave = async () => {
     if (saving) return;
     setSaving(true);
     try {
       await submitWeeklyCheckin({ scores, win, blocker });
-      router.back();
+      dismissModal();
     } finally {
       setSaving(false);
     }
@@ -82,7 +90,7 @@ export default function WeeklyCheckinModal() {
           </View>
 
           <Pressable
-            onPress={() => router.back()}
+            onPress={dismissModal}
             accessibilityRole="button"
             accessibilityLabel="Close check-in"
             className="w-9 h-9 rounded-full bg-surface border border-hairline items-center justify-center active:opacity-75"

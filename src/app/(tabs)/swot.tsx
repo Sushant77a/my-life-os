@@ -318,25 +318,25 @@ export default function SwotScreen() {
                 className={useTwoColGrid ? 'w-1/2 px-1.5 mb-3' : 'w-full'}
               >
                 <View
-                  className="rounded-2xl bg-surface border p-3.5 gap-3 flex-1"
+                  className="rounded-2xl bg-surface border p-3 gap-3 flex-1"
                   style={{ borderColor: COLORS.border }}
                 >
                   {/* Quadrant Header */}
                   <View className="flex-row items-center justify-between gap-1">
-                    <View className="flex-row items-center gap-2 flex-1 min-w-0">
+                    <View className="flex-row items-center gap-1.5 flex-1 min-w-0">
                       <View
-                        className="w-6 h-6 rounded-lg items-center justify-center shrink-0"
+                        className="w-5 h-5 rounded-md items-center justify-center shrink-0"
                         style={{ backgroundColor: theme.softBg }}
                       >
                         <Text
-                          className="text-xs font-bold"
+                          className="text-[11px] font-bold"
                           style={{ color: theme.color }}
                         >
                           {theme.short}
                         </Text>
                       </View>
                       <Text
-                        className="text-ink text-[13px] font-semibold"
+                        className="text-ink text-[12px] font-semibold"
                         numberOfLines={1}
                       >
                         {theme.label}

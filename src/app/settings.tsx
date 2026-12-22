@@ -246,7 +246,7 @@ export default function SettingsModal() {
               </Text>
             </View>
 
-            <View className="flex-row gap-2.5">
+            <View className="flex-row gap-2.5 w-full">
               <TextInput
                 value={newPin}
                 onChangeText={(v) => setNewPin(v.replace(/\D/g, '').slice(0, 4))}
@@ -255,8 +255,8 @@ export default function SettingsModal() {
                 keyboardType="number-pad"
                 secureTextEntry
                 maxLength={4}
-                className="flex-1 rounded-xl bg-obsidian border border-hairline px-3.5 py-2.5 text-ink text-sm"
-                style={TABULAR_NUMS}
+                className="flex-1 min-w-0 rounded-xl bg-obsidian border border-hairline px-3 py-2.5 text-ink text-sm"
+                style={[TABULAR_NUMS, { minWidth: 0 }]}
               />
               <TextInput
                 value={confirmPin}
@@ -268,8 +268,8 @@ export default function SettingsModal() {
                 keyboardType="number-pad"
                 secureTextEntry
                 maxLength={4}
-                className="flex-1 rounded-xl bg-obsidian border border-hairline px-3.5 py-2.5 text-ink text-sm"
-                style={TABULAR_NUMS}
+                className="flex-1 min-w-0 rounded-xl bg-obsidian border border-hairline px-3 py-2.5 text-ink text-sm"
+                style={[TABULAR_NUMS, { minWidth: 0 }]}
               />
             </View>
 
