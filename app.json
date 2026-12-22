@@ -10,11 +10,13 @@
     "backgroundColor": "#0F1115",
     "ios": {
       "supportsTablet": true,
+      "bundleIdentifier": "com.mylifeos.app",
       "infoPlist": {
         "NSFaceIDUsageDescription": "Unlock your private My Life OS vault with Face ID."
       }
     },
     "android": {
+      "package": "com.mylifeos.app",
       "adaptiveIcon": {
         "backgroundColor": "#0F1115",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -38,7 +40,15 @@
           "faceIDPermission": "Allow My Life OS to unlock your private vault with Face ID."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow My Life OS to add photos from your library to your private Photo Moments.",
+          "cameraPermission": "Allow My Life OS to capture new Photo Moments with your camera."
+        }
+      ]
     ]
   }
 }
