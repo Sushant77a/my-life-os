@@ -36,4 +36,4 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           ls -lh release-apk/my-life-os.apk
-          gh release upload "$TAG" release-apk/my-life-os.apk --clobber
+          gh release upload "$TAG" release-apk/my-life-os.apk --repo "$GITHUB_REPOSITORY" --clobber
