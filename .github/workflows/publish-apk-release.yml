@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       tag:
-        description: "Release tag to attach my-life-os.apk to"
+        description: "Release tag to publish my-life-os.apk to"
         required: true
         default: "v0.1.0-preview"
         type: string
@@ -30,10 +30,18 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: release-apk
 
-      - name: Upload APK asset to GitHub Release
+      - name: Publish APK to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag }}
         run: |
           ls -lh release-apk/my-life-os.apk
-          gh release upload "$TAG" release-apk/my-life-os.apk --repo "$GITHUB_REPOSITORY" --clobber
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-apk/my-life-os.apk --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" release-apk/my-life-os.apk \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "My Life OS $TAG" \
+              --prerelease \
+              --notes "Installable Android preview build of **My Life OS**. Download \`my-life-os.apk\` below and tap to install on your phone (default preview PIN: \`1234\`)."
+          fi
