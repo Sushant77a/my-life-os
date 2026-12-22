@@ -11,8 +11,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import {
   Bell,
+  Camera,
   Cloud,
   CloudOff,
+  CloudUpload,
   Download,
   Fingerprint,
   KeyRound,
@@ -22,6 +24,8 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react-native';
+import { useGoogleDriveConnect } from '@/hooks/useGoogleDriveConnect';
+import { usePhotoMoments } from '@/hooks/usePhotoMoments';
 import {
   DEFAULT_DEMO_PIN,
   getBiometricCapability,
@@ -59,8 +63,28 @@ export default function SettingsModal() {
   } | null>(null);
   const [exportFeedback, setExportFeedback] = useState<string | null>(null);
   const [notifFeedback, setNotifFeedback] = useState<string | null>(null);
+  const [driveFeedback, setDriveFeedback] = useState<string | null>(null);
   const [resetFeedback, setResetFeedback] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [syncingDrive, setSyncingDrive] = useState(false);
+
+  const {
+    moments,
+    unsyncedCount,
+    driveToken,
+    driveConfigured,
+    driveConnected,
+    setDriveToken,
+    disconnectDrive,
+    syncAllPending,
+  } = usePhotoMoments();
+
+  const driveAuth = useGoogleDriveConnect((token) => {
+    setDriveToken(token);
+    setDriveFeedback(
+      `Connected Google Drive${token.email ? ` (${token.email})` : ''}.`
+    );
+  });
 
   useEffect(() => {
     void getBiometricCapability().then(setBio);
@@ -367,6 +391,137 @@ export default function SettingsModal() {
 
           {notifFeedback && (
             <Text className="text-muted text-xs leading-4">{notifFeedback}</Text>
+          )}
+        </View>
+
+        {/* Google Drive Photo Backup */}
+        <View className="rounded-2xl bg-surface border border-hairline p-4 gap-3.5">
+          <View className="flex-row items-center justify-between gap-2">
+            <View className="flex-row items-center gap-2">
+              <Camera size={16} color={COLORS.opportunity} />
+              <Text className="text-ink text-sm font-semibold">
+                Google Drive Photo Backup
+              </Text>
+            </View>
+            <Text className="text-muted text-[11px]" style={TABULAR_NUMS}>
+              {moments.length} photo{moments.length === 1 ? '' : 's'}
+            </Text>
+          </View>
+
+          <Text className="text-muted text-xs leading-5">
+            {driveConnected
+              ? `Connected${driveToken?.email ? ` to ${driveToken.email}` : ''}. Photos are saved privately inside My Drive / My Life OS / Photos/<YYYY-MM> using the narrow drive.file scope.`
+              : driveConfigured
+                ? 'Connect your Google Account to automatically back up compressed Photo Moments into monthly folders on your own Google Drive.'
+                : 'Add your Google OAuth client IDs to .env (see README) to enable automatic Google Drive backup. Until then, photos stay safely on device.'}
+          </Text>
+
+          {driveConnected ? (
+            <View className="flex-row gap-2.5">
+              {unsyncedCount > 0 && (
+                <Pressable
+                  onPress={async () => {
+                    if (syncingDrive) return;
+                    setSyncingDrive(true);
+                    setDriveFeedback(null);
+                    try {
+                      const res = await syncAllPending();
+                      setDriveFeedback(
+                        `Synced ${res.synced} photo${res.synced === 1 ? '' : 's'}` +
+                          (res.failed > 0 ? ` (${res.failed} failed).` : '.')
+                      );
+                    } finally {
+                      setSyncingDrive(false);
+                    }
+                  }}
+                  disabled={syncingDrive}
+                  className="flex-1 py-2.5 rounded-xl flex-row items-center justify-center gap-1.5 active:opacity-85"
+                  style={{ backgroundColor: COLORS.accentSoft }}
+                >
+                  <CloudUpload size={14} color={COLORS.accent} />
+                  <Text
+                    className="text-xs font-semibold"
+                    style={{ color: COLORS.accent }}
+                  >
+                    {syncingDrive
+                      ? 'Syncing...'
+                      : `Sync ${unsyncedCount} Pending`}
+                  </Text>
+                </Pressable>
+              )}
+
+              <Pressable
+                onPress={() => {
+                  router.back();
+                  router.push('/moments');
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-obsidian border border-hairline items-center justify-center active:opacity-75"
+              >
+                <Text className="text-ink text-xs font-medium">
+                  Open Gallery
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={async () => {
+                  await disconnectDrive();
+                  setDriveFeedback(
+                    'Disconnected Google Drive. Local photos remain on device.'
+                  );
+                }}
+                className="px-3.5 py-2.5 rounded-xl bg-obsidian border border-hairline items-center justify-center active:opacity-75"
+              >
+                <Text
+                  className="text-xs font-medium"
+                  style={{ color: COLORS.risk }}
+                >
+                  Disconnect
+                </Text>
+              </Pressable>
+            </View>
+          ) : (
+            <View className="flex-row gap-2.5">
+              {driveConfigured && (
+                <Pressable
+                  onPress={() => void driveAuth.connect()}
+                  disabled={driveAuth.connecting || !driveAuth.ready}
+                  className="flex-1 py-2.5 rounded-xl items-center justify-center active:opacity-85"
+                  style={{ backgroundColor: COLORS.opportunitySoft }}
+                >
+                  <Text
+                    className="text-xs font-semibold"
+                    style={{ color: COLORS.opportunity }}
+                  >
+                    {driveAuth.connecting
+                      ? 'Connecting...'
+                      : 'Connect Google Drive'}
+                  </Text>
+                </Pressable>
+              )}
+
+              <Pressable
+                onPress={() => {
+                  router.back();
+                  router.push('/moments');
+                }}
+                className="flex-1 py-2.5 rounded-xl bg-obsidian border border-hairline items-center justify-center active:opacity-75"
+              >
+                <Text className="text-ink text-xs font-medium">
+                  Open Photo Moments
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
+          {(driveFeedback || driveAuth.error) && (
+            <Text
+              className="text-xs leading-4"
+              style={{
+                color: driveAuth.error ? COLORS.warning : COLORS.positive,
+              }}
+            >
+              {driveAuth.error ?? driveFeedback}
+            </Text>
           )}
         </View>
 
