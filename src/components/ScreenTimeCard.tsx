@@ -9,7 +9,11 @@ import {
 } from '@/lib/screenTime';
 import { COLORS, TABULAR_NUMS } from '@/theme/tokens';
 
-export function ScreenTimeCard() {
+export interface ScreenTimeCardProps {
+  onLoaded?: (data: ScreenTimeData) => void;
+}
+
+export function ScreenTimeCard({ onLoaded }: ScreenTimeCardProps) {
   const [data, setData] = useState<ScreenTimeData | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -18,10 +22,11 @@ export function ScreenTimeCard() {
     try {
       const next = await loadScreenTime(7);
       setData(next);
+      onLoaded?.(next);
     } finally {
       setRefreshing(false);
     }
-  }, []);
+  }, [onLoaded]);
 
   useEffect(() => {
     void refresh();

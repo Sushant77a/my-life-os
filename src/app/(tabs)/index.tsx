@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -27,6 +27,8 @@ import {
   formatSignedDelta,
   roundOneDecimal,
 } from '@/lib/analytics';
+import { syncHomeWidget } from '@/lib/homeWidget';
+import { formatDuration, type ScreenTimeData } from '@/lib/screenTime';
 import { useLifeOs } from '@/store/LifeOsContext';
 import { COLORS, TABULAR_NUMS } from '@/theme/tokens';
 
@@ -56,6 +58,24 @@ export default function OverviewScreen() {
   );
 
   const overallDelta = roundOneDecimal(overallCurrent - overallPrevious);
+
+  const [screenTimeText, setScreenTimeText] = useState('—');
+
+  const handleScreenTimeLoaded = useCallback((st: ScreenTimeData) => {
+    setScreenTimeText(
+      st.status === 'needs_permission'
+        ? '—'
+        : formatDuration(st.totalMinutesToday)
+    );
+  }, []);
+
+  useEffect(() => {
+    syncHomeWidget({
+      overallScore: overallCurrent,
+      overallDelta,
+      screenTimeText,
+    });
+  }, [overallCurrent, overallDelta, screenTimeText]);
 
   const quarterFocusGoals = useMemo(() => {
     const active = dataset.goals.filter(
@@ -155,7 +175,7 @@ export default function OverviewScreen() {
         </View>
 
         {/* Samsung / Android Screen Time */}
-        <ScreenTimeCard />
+        <ScreenTimeCard onLoaded={handleScreenTimeLoaded} />
 
         {/* Life Areas 2-Column Grid */}
         <View className="gap-3">
