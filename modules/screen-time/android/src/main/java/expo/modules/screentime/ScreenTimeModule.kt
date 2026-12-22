@@ -22,11 +22,13 @@ class ScreenTimeModule : Module() {
     }
 
     Function("openUsageAccessSettings") {
-      val context = appContext.reactContext ?: return@Function
-      val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      val context = appContext.reactContext
+      if (context != null) {
+        val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).apply {
+          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
       }
-      context.startActivity(intent)
     }
 
     AsyncFunction("getScreenTimeSummary") { days: Int ->

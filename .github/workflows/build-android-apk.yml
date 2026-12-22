@@ -6,6 +6,10 @@ on:
     branches:
       - main
 
+concurrency:
+  group: build-android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-apk:
     name: Build Installable APK
