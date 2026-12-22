@@ -17,6 +17,7 @@ import {
   TrendingUp,
 } from 'lucide-react-native';
 import { LifeBalanceRadar } from '@/components/LifeBalanceRadar';
+import { PhotoMomentsSection } from '@/components/PhotoMomentsSection';
 import { ProgressBar } from '@/components/ProgressBar';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import {
@@ -392,6 +393,9 @@ export default function OverviewScreen() {
             </Pressable>
           )}
         </View>
+
+        {/* Photo Moments */}
+        <PhotoMomentsSection title="Photo Moments" />
       </ScrollView>
     </SafeAreaView>
   );

@@ -19,6 +19,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react-native';
+import { PhotoMomentsSection } from '@/components/PhotoMomentsSection';
 import { ProgressBar } from '@/components/ProgressBar';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import {
@@ -514,6 +515,12 @@ export default function MonthlyReportScreen() {
             </Text>
           </Pressable>
         </View>
+
+        {/* Month-Scoped Photo Moments */}
+        <PhotoMomentsSection
+          monthKey={selectedMonth}
+          title={`${report.label} Photos`}
+        />
       </ScrollView>
     </SafeAreaView>
   );

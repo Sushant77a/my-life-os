@@ -50,6 +50,13 @@ function RootNavigator() {
           animation: 'slide_from_bottom',
         }}
       />
+      <Stack.Screen
+        name="moments"
+        options={{
+          presentation: 'modal',
+          animation: 'slide_from_bottom',
+        }}
+      />
     </Stack>
   );
 }
